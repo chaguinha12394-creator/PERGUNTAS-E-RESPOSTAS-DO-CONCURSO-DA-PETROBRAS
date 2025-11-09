@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mega Simulado Petrobras (100 Questões)</title>
+  <!-- Carregando a font Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+        --petro-green: #008542;
+        --petro-yellow: #FFB81C;
+        --bg-dark: #121214;
+        --card-bg: #202024;
+        --text-light: #e1e1e6;
+    }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-light);
+      font-family: 'Inter', sans-serif;
+      text-align: center;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    #game-container {
+        background: var(--card-bg);
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        max-width: 700px;
+        width: 100%;
+        border-top: 6px solid var(--petro-green);
+    }
+    h1 {
+      color: var(--text-light);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+    .subtitle {
+        color: var(--petro-yellow);
+        font-size: 14px;
+        margin-bottom: 25px;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+    #header-stats {
+        display: flex;
+        justify-content: space-between;
+        background: #29292e;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 14px;
+        color: #ccc;
+    }
+    #progress-bar-container {
+        width: 100%;
+        height: 6px;
+        background-color: #323238;
+        border-radius: 3px;
+        margin-bottom: 25px;
+        overflow: hidden;
+    }
+    #progress-bar {
+        height: 100%;
+        background-color: var(--petro-green);
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+    .pergunta {
+      font-size: 20px;
+      margin-bottom: 25px;
+      font-weight: 500;
+      line-height: 1.5;
+      min-height: 60px;
+      text-align: left;
+    }
+    button.opcao {
+      display: block;
+      width: 100%;
+      margin: 10px auto;
+      padding: 16px 20px;
+      border: 2px solid #323238;
+      border-radius: 10px;
+      background-color: #29292e;
+      color: var(--text-light);
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      position: relative;
+    }
+    button.opcao:hover {
+      border-color: #555;
+      background-color: #323238;
+    }
+    .mensagem {
+      font-size: 18px;
+      margin-top: 25px;
+      font-weight: bold;
+      min-height: 30px;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .correct-msg { background-color: rgba(0, 133, 66, 0.2); color: var(--petro-green); }
+    .incorrect-msg { background-color: rgba(255, 85, 85, 0.2); color: #ff5555; }
+    
+    #opcoes {
+        max-height: 60vh;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+    /* Scrollbar customizada */
+    #opcoes::-webkit-scrollbar { width: 5px; }
+    #opcoes::-webkit-scrollbar-track { background: #29292e; }
+    #opcoes::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
+
+    /* Badge de Categoria */
+    .badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        background: #333;
+        text-transform: uppercase;
+    }
+
+    /* Estilos de botões de ação (reiniciar) */
+    .action-btn {
+        padding: 15px 30px;
+        border: none;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 20px;
+        width: 100%;
+    }
+    .btn-primary { background-color: var(--petro-green); color: white; }
+    .btn-primary:hover { background-color: #006b35; }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+      <h1>Mega Simulado Petrobras</h1>
+      <div class="subtitle">100 Questões para Aprovação</div>
+      
+      <div id="header-stats">
+          <span id="question-counter">Carregando...</span>
+          <span id="score-counter">Acertos: 0</span>
+      </div>
+      <div id="progress-bar-container">
+          <div id="progress-bar"></div>
+      </div>
+
+      <div id="game">
+        <div style="text-align: left;">
+            <span id="categoria-badge" class="badge">Geral</span>
+        </div>
+        <div class="pergunta" id="pergunta">Carregando perguntas...</div>
+        <div id="opcoes"></div>
+        <div class="mensagem" id="mensagem"></div>
+      </div>
+  </div>
+
+  <script>
+    // =========================================
+    // BANCO DE DADOS COM 100 QUESTÕES
+    // =========================================
+    // Categorias: [PT] Português, [MAT] Matemática/Raciocínio Lógico, [INF] Informática, 
+    // [ESP] Conhecimentos Específicos Petrobras, [ÉTICA] Ética/Compliance, [ING] Inglês Técnico Básico
+    const bancoDePerguntas = [
+      // --- CONHECIMENTOS ESPECÍFICOS PETROBRAS (30 questões) ---
+      { cat: "ESP", q: "Em que ano foi fundada a Petrobras?", op: ["1945", "1953", "1964", "1972", "1988"], correta: 1 },
+      { cat: "ESP", q: "Qual presidente brasileiro sancionou a lei de criação da Petrobras?", op: ["Juscelino Kubitschek", "Getúlio Vargas", "João Goulart", "Eurico Gaspar Dutra", "Café Filho"], correta: 1 },
+      { cat: "ESP", q: "A Petrobras é uma sociedade de economia mista. Isso significa que:", op: ["Pertence 100% ao governo", "É totalmente privada", "Tem ações em bolsa, mas o controle é da União", "Só atua no Brasil", "Não visa lucro"], correta: 2 },
+      { cat: "ESP", q: "O que é o 'Pré-sal'?", op: ["Rocha acima do nível do mar", "Reservas de petróleo sob uma profunda camada de sal", "Petróleo de baixa qualidade", "Primeira camada de solo marinho", "Técnica de refino"], correta: 1 },
+      { cat: "ESP", q: "Qual a principal bacia produtora de petróleo do Brasil atualmente?", op: ["Amazonas", "Campos", "Santos", "Paraná", "Potiguar"], correta: 2 },
+      { cat: "ESP", q: "Slogan histórico da campanha de criação da Petrobras:", op: ["Brasil Grande", "O petróleo é nosso", "Energia que transforma", "Avante Brasil", "Soberania nacional"], correta: 1 },
+      { cat: "ESP", q: "O que significa a sigla EPI, essencial na segurança industrial?", op: ["Equipamento de Proteção Individual", "Estratégia de Prevenção de Incêndio", "Estudo de Periculosidade Interna", "Equipe de Primeira Intervenção", "Exame Periódico de Integridade"], correta: 0 },
+      { cat: "ESP", q: "Qual destes NÃO é um derivado direto do refino do petróleo?", op: ["Gasolina", "Querosene de aviação", "Etanol", "Óleo Diesel", "Nafta petroquímica"], correta: 2 },
+      { cat: "ESP", q: "O que é uma plataforma do tipo FPSO?", op: ["Uma sonda de perfuração terrestre", "Uma unidade flutuante que produz, armazena e transfere petróleo", "Um navio apenas de transporte", "Uma refinaria em terra firme", "Um helicóptero de transporte offshore"], correta: 1 },
+      { cat: "ESP", q: "Qual é a medida padrão internacional de volume para petróleo?", op: ["Litro", "Galão", "Barril", "Metro cúbico", "Tonelada"], correta: 2 },
+      { cat: "ESP", q: "Quantos litros, aproximadamente, tem um barril de petróleo?", op: ["100 litros", "159 litros", "200 litros", "50 litros", "1000 litros"], correta: 1 },
+      { cat: "ESP", q: "O 'Brent' e o 'WTI' são:", op: ["Marcas de gasolina", "Tipos de referência internacional de petróleo cru", "Nomes de plataformas famosas", "Empresas concorrentes da Petrobras", "Aditivos químicos"], correta: 1 },
+      { cat: "ESP", q: "O que é SMS na indústria de petróleo?", op: ["Serviço de Mensagem Curta", "Segurança, Meio Ambiente e Saúde", "Sistema de Monitoramento Sísmico", "Setor de Manutenção e Suprimentos", "Sindicato dos Mergulhadores Soldadores"], correta: 1 },
+      { cat: "ESP", q: "A Transpetro é uma subsidiária da Petrobras responsável principalmente por:", op: ["Refino", "Exploração em águas profundas", "Transporte e logística de combustível", "Venda em postos de gasolina", "Pesquisa de biocombustíveis"], correta: 2 },
+      { cat: "ESP", q: "O que é 'Upstream' na cadeia do petróleo?", op: ["O transporte para os postos", "O refino do óleo cru", "A exploração e produção (E&P) de petróleo", "A venda ao consumidor final", "A reciclagem de plásticos"], correta: 2 },
+      { cat: "ESP", q: "O que é 'Downstream' na cadeia do petróleo?", op: ["A perfuração de poços", "A busca por novas reservas", "As atividades de refino, distribuição e comercialização", "A instalação de plataformas", "Os serviços geológicos"], correta: 2 },
+      { cat: "ESP", q: "Qual destas fontes de energia é considerada renovável e faz parte dos investimentos futuros da Petrobras?", op: ["Carvão mineral", "Gás natural", "Energia eólica e solar", "Xisto betuminoso", "Urânio"], correta: 2 },
+      { cat: "ESP", q: "O gás natural veicular é conhecido pela sigla:", op: ["GLP", "GNV", "GNL", "Diesel S-10", "Etanol"], correta: 1 },
+      { cat: "ESP", q: "O que significa a queima de gás em 'flare' (tocha) nas plataformas?", op: ["Uma festa a bordo", "Um sinal de socorro", "Queima de segurança de gás excedente ou inutilizável", "Iluminação noturna para navios", "Aquecimento da plataforma"], correta: 2 },
+      { cat: "ESP", q: "Qual a função de uma refinaria?", op: ["Extrair petróleo do subsolo", "Transformar petróleo cru em derivados utilizáveis", "Apenas armazenar petróleo", "Transportar petróleo para outros países", "Gerar energia elétrica a partir do vento"], correta: 1 },
+      { cat: "ESP", q: "O desastre ambiental conhecido como 'Deepwater Horizon' ocorreu no Golfo do México e envolveu qual empresa (não a Petrobras)?", op: ["ExxonMobil", "Shell", "BP (British Petroleum)", "Chevron", "TotalEnergies"], correta: 2 },
+      { cat: "ESP", q: "O 'Royalties' do petróleo são:", op: ["Lucros dos acionistas", "Compensações financeiras pagas ao Estado pela exploração de um recurso não renovável", "Salários dos diretores", "Taxas de importação", "Impostos sobre a gasolina na bomba"], correta: 1 },
+      { cat: "ESP", q: "O que é o 'GASBOL'?", op: ["Um tipo de gás de cozinha", "Gasoduto Bolívia-Brasil", "Uma marca de refrigerante boliviano", "Um imposto sobre o gás", "Uma nova bacia de gás no nordeste"], correta: 1 },
+      { cat: "ESP", q: "Qual a principal vantagem do Diesel S-10 em relação ao antigo S-500 ou S-1800?", op: ["É mais barato", "Tem menor teor de enxofre, poluindo menos", "Faz o carro voar", "Não precisa de refino", "É feito de cana-de-açúcar"], correta: 1 },
+      { cat: "ESP", q: "A Petrobras Biocombustível atua principalmente na produção de:", op: ["Gasolina sintética", "Biodiesel e etanol", "Hidrogênio cinza", "Carvão vegetal", "Lenha"], correta: 1 },
+      { cat: "ESP", q: "O que é uma 'joint venture' na indústria de óleo e gás?", op: ["Um tipo de plataforma", "Uma parceria comercial entre duas ou mais empresas para um projeto específico", "Um processo judicial", "Uma técnica de perfuração", "Um software de gestão"], correta: 1 },
+      { cat: "ESP", q: "O CENPES é o centro de qual área da Petrobras?", op: ["Vendas", "Pesquisas e Desenvolvimento (P&D)", "Recursos Humanos", "Logística", "Marketing"], correta: 1 },
+      { cat: "ESP", q: "O petróleo é classificado como um recurso natural:", op: ["Renovável", "Não renovável", "Infinito", "Reciclável rapidamente", "Sintético"], correta: 1 },
+      { cat: "ESP", q: "Qual o nome da agência reguladora do setor de petróleo no Brasil?", op: ["ANATEL", "ANEEL", "ANP (Agência Nacional do Petróleo)", "ANVISA", "ANA"], correta: 2 },
+      { cat: "ESP", q: "O que é 'completar' um poço de petróleo?", op: ["Fechá-lo para sempre", "Prepará-lo para a produção após a perfuração", "Enchê-lo de água", "Vender o poço", "Pintar a estrutura externa"], correta: 1 },
+
+      // --- LÍNGUA PORTUGUESA (25 questões) ---
+      { cat: "PT", q: "Uso correto da crase: 'Fui __ feira comprar frutas'.", op: ["a", "à", "há", "ah", "á"], correta: 1 },
+      { cat: "PT", q: "Qual palavra está escrita corretamente?", op: ["Exceção", "Excessão", "Eceção", "Exssessão", "Excemsão"], correta: 0 },
+      { cat: "PT", q: "O plural de 'cidadão' é:", op: ["Cidadãos", "Cidadões", "Cidadães", "Cidadãoes", "Cidades"], correta: 0 },
+      { cat: "PT", q: "Antônimo de 'prolixo':", op: ["Falante", "Conciso", "Longo", "Demorado", "Confuso"], correta: 1 },
+      { cat: "PT", q: "Qual frase apresenta erro de concordância?", op: ["A maioria das pessoas chegou.", "A maioria das pessoas chegaram.", "Fazem cinco anos que não o vejo.", "Havia muitos problemas na obra.", "Aluga-se casas."], correta: 2 }, // "Fazem" anos está errado, o certo é "Faz"
+      { cat: "PT", q: "'Mau' com 'U' é o contrário de:", op: ["Bem", "Bom", "Mal", "Boa", "Ótimo"], correta: 1 },
+      { cat: "PT", q: "'Mal' com 'L' é o contrário de:", op: ["Bom", "Bem", "Mau", "Ruim", "Péssimo"], correta: 1 },
+      { cat: "PT", q: "Na frase 'Ele trabalha MUITO', a palavra destacada é um:", op: ["Substantivo", "Adjetivo", "Advérbio de intensidade", "Verbo", "Pronome"], correta: 2 },
+      { cat: "PT", q: "Qual é o sujeito da frase: 'Precisa-se de operários'?", op: ["Operários", "Oculto (Ele)", "Indeterminado", "Inexistente", "Composto"], correta: 2 },
+      { cat: "PT", q: "Sinônimo de 'ratificar':", op: ["Retificar", "Confirmar", "Negar", "Corrigir", "Apagar"], correta: 1 },
+      { cat: "PT", q: "Uso dos porquês: 'Não sei o ______ de tanta confusão.'", op: ["porque", "por que", "porquê", "por quê", "pôr que"], correta: 2 },
+      { cat: "PT", q: "Uso dos porquês: '______ você não foi trabalhar ontem?'", op: ["Porque", "Por que", "Porquê", "Por quê", "Pôr que"], correta: 1 },
+      { cat: "PT", q: "Qual palavra é proparoxítona?", op: ["Café", "Âmpola", "Janela", "Urha", "Lâmpada"], correta: 4 },
+      { cat: "PT", q: "A palavra 'inconstitucionalissimamente' é um:", op: ["Verbo", "Substantivo", "Adjetivo", "Advérbio", "Pronome"], correta: 3 },
+      { cat: "PT", q: "O verbo 'haver' no sentido de existir é impessoal. Portanto, a forma correta é:", op: ["Haviam muitas pessoas na festa.", "Havia muitas pessoas na festa.", "Houveram problemas.", "Hão de existir soluções.", "Vai haverem mudanças."], correta: 1 },
+      { cat: "PT", q: "Qual a forma correta do verbo 'ver' na 1ª pessoa do futuro do subjuntivo? 'Quando eu ___ o relatório...'", op: ["ver", "vir", "viu", "enxergar", "visto"], correta: 1 },
+      { cat: "PT", q: "Complete: 'Eles ___ que estudar mais para a prova.'", op: ["têm", "tem", "téem", "ten", "terão de ter"], correta: 0 }, // Têm (plural)
+      { cat: "PT", q: "O que é uma metáfora?", op: ["Uma comparação explícita com 'como'", "Uma comparação implícita sem conectivo", "O uso de palavras com sentido oposto", "Um exagero proposital", "A repetição de sons consonantais"], correta: 1 },
+      { cat: "PT", q: "Assinale a alternativa com pontuação correta:", op: ["João, venha cá.", "João venha, cá.", "João venha cá.", "João, venha, cá", "Venha cá João."], correta: 0 },
+      { cat: "PT", q: "'Seção', 'Sessão' e 'Cessão'. Qual se refere a um departamento da empresa?", op: ["Sessão", "Seção", "Cessão", "Ceção", "Sersão"], correta: 1 },
+      { cat: "PT", q: "'A nível de' é uma expressão considerada:", op: ["Elegante e correta", "Vício de linguagem a ser evitado (preferir 'em nível de' ou 'quanto a')", "Obrigatória em textos técnicos", "Gíria jovem", "Arcaísmo"], correta: 1 },
+      { cat: "PT", q: "Qual frase contém um pleonasmo vicioso (redundância desnecessária)?", op: ["Subir para cima", "Entrar para dentro", "Hemorragia de sangue", "Todas as alternativas estão corretas", "Nenhuma das alternativas"], correta: 3 },
+      { cat: "PT", q: "O hífen é OBRIGATÓRIO em:", op: ["Fim de semana", "Dia a dia", "Micro-ondas", "Autoescola", "Antirrugas"], correta: 2 },
+      { cat: "PT", q: "Qual é o coletivo de 'lobos'?", op: ["Bando", "Cardume", "Alcateia", "Manada", "Enxame"], correta: 2 },
+      { cat: "PT", q: "A palavra 'gratúito' (com acento) está:", op: ["Correta pela nova regra", "Incorreta, a pronúncia correta é 'gratuÍto'", "Incorreta, a pronúncia correta é 'gratUito' (sem acento)", "Opcional", "Correta apenas em Portugal"], correta: 2 },
+
+      // --- RACIOCÍNIO LÓGICO / MATEMÁTICA (20 questões) ---
+      { cat: "MAT", q: "Um produto custava R$ 100. Aumentou 10% e depois caiu 10%. Qual o preço final?", op: ["R$ 100", "R$ 99", "R$ 101", "R$ 90", "R$ 110"], correta: 1 },
+      { cat: "MAT", q: "Se 5 máquinas fazem 100 peças em 2h, 10 máquinas farão quantas peças em 4h?", op: ["200", "400", "800", "600", "1000"], correta: 1 },
+      { cat: "MAT", q: "Próximo número da sequência: 2, 5, 10, 17, 26, ...", op: ["35", "36", "37", "38", "40"], correta: 2 }, // +3, +5, +7, +9, +11
+      { cat: "MAT", q: "20% de 50% de R$ 200,00 é igual a:", op: ["R$ 10", "R$ 20", "R$ 50", "R$ 40", "R$ 100"], correta: 1 },
+      { cat: "MAT", q: "Se todo A é B, e nenhum B é C, então:", op: ["Algum A é C", "Todo A é C", "Nenhum A é C", "Algum C é A", "Todo C é B"], correta: 2 },
+      { cat: "MAT", q: "Quantos minutos há em 1,5 horas?", op: ["90 minutos", "100 minutos", "150 minutos", "115 minutos", "65 minutos"], correta: 0 },
+      { cat: "MAT", q: "Qual a raiz quadrada de 144?", op: ["10", "11", "12", "13", "14"], correta: 2 },
+      { cat: "MAT", q: "Um ângulo reto tem quantos graus?", op: ["45°", "90°", "180°", "360°", "60°"], correta: 1 },
+      { cat: "MAT", q: "Se eu lancei um dado honesto de 6 faces, qual a probabilidade de cair um número par?", op: ["1/6", "1/3", "1/2 (50%)", "2/3", "100%"], correta: 2 },
+      { cat: "MAT", q: "Quanto vale X na equação: 3X + 5 = 20?", op: ["3", "4", "5", "6", "15"], correta: 2 },
+      { cat: "MAT", q: "Qual é o mmc (mínimo múltiplo comum) entre 4 e 6?", op: ["10", "12", "24", "2", "48"], correta: 1 },
+      { cat: "MAT", q: "João é mais velho que Maria. Pedro é mais novo que Maria. Quem é o mais velho?", op: ["Maria", "Pedro", "João", "Não dá para saber", "Todos têm a mesma idade"], correta: 2 },
+      { cat: "MAT", q: "Um retângulo tem base 10cm e altura 5cm. Qual sua área?", op: ["15 cm²", "50 cm²", "30 cm²", "25 cm²", "100 cm²"], correta: 1 },
+      { cat: "MAT", q: "Qual o valor de PI (π) aproximadamente?", op: ["3,10", "3,14", "3,41", "3,00", "2,14"], correta: 1 },
+      { cat: "MAT", q: "Numa sala há 10 homens e 20 mulheres. Qual a porcentagem de homens?", op: ["10%", "20%", "33,3%", "50%", "66,6%"], correta: 2 },
+      { cat: "MAT", q: "A negação de 'Hoje chove e faz frio' é:", op: ["Hoje não chove e não faz frio", "Hoje não chove ou não faz frio", "Hoje faz sol", "Se hoje chove, então faz frio", "Hoje chove ou faz frio"], correta: 1 }, // Lei de Morgan
+      { cat: "MAT", q: "Quanto é 7 elevado ao quadrado (7²)?", op: ["14", "49", "21", "77", "9"], correta: 1 },
+      { cat: "MAT", q: "Qual o volume de um cubo de aresta 2m?", op: ["4 m³", "6 m³", "8 m³", "12 m³", "16 m³"], correta: 2 },
+      { cat: "MAT", q: "Se 1kg de carne custa R$ 30, quanto custam 750g?", op: ["R$ 15,00", "R$ 20,00", "R$ 22,50", "R$ 25,00", "R$ 27,50"], correta: 2 },
+      { cat: "MAT", q: "Sequência de Fibonacci começa com 1, 1, 2, 3, 5... Qual o próximo?", op: ["6", "7", "8", "9", "10"], correta: 2 },
+
+      // --- INFORMÁTICA BÁSICA (15 questões) ---
+      { cat: "INF", q: "Atalho universal para 'Copiar' no Windows:", op: ["Ctrl + V", "Ctrl + X", "Ctrl + C", "Ctrl + Z", "Alt + Tab"], correta: 2 },
+      { cat: "INF", q: "O que é 'Ransomware'?", op: ["Um antivírus gratuito", "Um malware que sequestra dados e pede resgate", "Um programa de backup", "Um hardware de rede", "Uma marca de computador"], correta: 1 },
+      { cat: "INF", q: "Qual a função do 'Firewall'?", op: ["Apagar arquivos inúteis", "Acelerar a internet", "Bloquear acessos não autorizados à rede", "Fazer planilhas", "Editar vídeos"], correta: 2 },
+      { cat: "INF", q: "O que significa a extensão '.pdf'?", op: ["Portable Document Format", "Public Data File", "Personal Digital Folder", "Print Document Fast", "Program Data File"], correta: 0 },
+      { cat: "INF", q: "Na computação em nuvem, o que é SaaS?", op: ["Storage as a Service", "Software as a Service", "Security as a Service", "System as a Service", "Server as a Service"], correta: 1 },
+      { cat: "INF", q: "Qual destes é um sistema operacional de código aberto (Open Source)?", op: ["Windows 11", "macOS", "Linux", "iOS", "MS-DOS"], correta: 2 },
+      { cat: "INF", q: "O que é 'Phishing'?", op: ["Técnica de pescaria digital", "Golpe para roubar senhas usando e-mails/sites falsos", "Um vírus que deixa o PC lento", "Um software de edição de fotos", "Uma peça do computador"], correta: 1 },
+      { cat: "INF", q: "Para que serve a combinação 'Alt + Tab' no Windows?", op: ["Fechar a janela atual", "Alternar entre janelas abertas", "Abrir o menu Iniciar", "Tirar um print da tela", "Reiniciar o computador"], correta: 1 },
+      { cat: "INF", q: "O que é um 'Backup'?", op: ["Um vírus de retorno", "Uma cópia de segurança dos dados", "A parte de trás do computador", "Um programa de desenho", "Um tipo de teclado"], correta: 1 },
+      { cat: "INF", q: "Qual destes é um navegador de internet (Browser)?", op: ["Microsoft Word", "Google Chrome", "Adobe Photoshop", "VLC Media Player", "WinRAR"], correta: 1 },
+      { cat: "INF", q: "O que é VPN?", op: ["Virtual Private Network", "Vírus Potencialmente Nocivo", "Very Personal Number", "Visual Processing Node", "Video Player Native"], correta: 0 },
+      { cat: "INF", q: "No Excel, qual símbolo inicia uma fórmula?", op: ["#", "$", "=", "@", "&"], correta: 2 },
+      { cat: "INF", q: "O que é um 'Bug' em informática?", op: ["Um inseto dentro do gabinete", "Uma falha ou erro no código de um software", "Um tipo de cabo de rede", "Uma marca de mouse", "Um recurso secreto"], correta: 1 },
+      { cat: "INF", q: "Qual a unidade básica de armazenamento de dados (0 ou 1)?", op: ["Byte", "Bit", "Kilobyte", "Megabyte", "Gigabyte"], correta: 1 },
+      { cat: "INF", q: "O que é a 'Nuvem' (Cloud)?", op: ["Servidores remotos acessíveis pela internet para armazenar/processar dados", "A rede Wi-Fi da sua casa", "Um satélite", "A memória RAM do seu PC", "Um fenômeno meteorológico digital"], correta: 0 },
+
+      // --- ÉTICA, COMPLIANCE E GERAL (10 questões) ---
+      { cat: "ÉTICA", q: "Princípio da Impessoalidade na administração pública:", op: ["O chefe faz o que quer", "Tratar todos sem favoritismos ou perseguições pessoais", "Não ter funcionários humanos", "Esconder os nomes dos servidores", "Não atender o público"], correta: 1 },
+      { cat: "ÉTICA", q: "O que é 'Compliance'?", op: ["Setor de compras", "Estar em conformidade com leis e normas éticas", "Evitar pagar impostos", "Competir a qualquer custo", "Fazer caridade apenas"], correta: 1 },
+      { cat: "ÉTICA", q: "O Código de Ética da Petrobras proíbe:", op: ["O uso de crachá", "Conflito de interesses e corrupção", "Trabalho em equipe", "Inovação tecnológica", "Lucro da empresa"], correta: 1 },
+      { cat: "ÉTICA", q: "Qual a diferença básica entre Moral e Ética?", op: ["São a mesma coisa", "Moral é prática/cultural, Ética é a reflexão universal sobre a moral", "Ética é religiosa, Moral é laica", "Moral é lei escrita, Ética é costume", "Não há diferença para concursos"], correta: 1 },
+      { cat: "ÉTICA", q: "Nepotismo é:", op: ["Favorecer parentes em cargos públicos sem concurso", "Contratar pessoas competentes", "Um sistema de governo antigo", "Uma religião", "Um tipo de imposto"], correta: 0 },
+      { cat: "ÉTICA", q: "O que é 'Whistleblower'?", op: ["Um apito de segurança nas plataformas", "Um denunciante de más condutas ou corrupção dentro da empresa", "Um tipo de gerente", "Um software espião", "Um cliente reclamão"], correta: 1 },
+      { cat: "ÉTICA", q: "Sustentabilidade empresarial envolve o tripé (ESG):", op: ["Dinheiro, Lucro, Ações", "Ambiental, Social e Governança", "Governo, Empresas, Pessoas", "Passado, Presente, Futuro", "Terra, Água, Ar"], correta: 1 },
+      { cat: "ÉTICA", q: "Assédio moral no trabalho caracteriza-se por:", op: ["Uma bronca eventual por erro grave", "Exposição repetida e prolongada do trabalhador a situações humilhantes", "Cobrar horário de chegada", "Pedir para refazer um trabalho mal feito", "Não dar aumento todo mês"], correta: 1 },
+      { cat: "ÉTICA", q: "A Lei Anticorrupção brasileira (Lei 12.846/2013) foca em punir:", op: ["Apenas pessoas físicas (CPF)", "Pessoas jurídicas (empresas) por atos contra a administração pública", "Apenas políticos", "Apenas empresas estrangeiras", "Crimes de trânsito"], correta: 1 },
+      { cat: "ÉTICA", q: "Transparência na gestão pública significa:", op: ["Paredes de vidro nos escritórios", "Disponibilizar informações claras sobre gastos e atos para a sociedade", "O governo saber tudo sobre você", "Não ter segredos industriais", "Publicar fake news"], correta: 1 }
+    ];
+
+    // =========================================
+    // LÓGICA DO JOGO
+    // =========================================
+
+    // Função para embaralhar (Fisher-Yates)
+    function embaralhar(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    let perguntas = embaralhar([...bancoDePerguntas]);
+    let indice = 0;
+    let acertos = 0;
+    let respondido = false;
+
+    const el = {
+        pergunta: document.getElementById("pergunta"),
+        opcoes: document.getElementById("opcoes"),
+        mensagem: document.getElementById("mensagem"),
+        counter: document.getElementById("question-counter"),
+        score: document.getElementById("score-counter"),
+        badge: document.getElementById("categoria-badge"),
+        progressBar: document.getElementById("progress-bar")
+    };
+
+    const categoriasInfo = {
+        'PT': { nome: 'Língua Portuguesa', cor: '#3498db' },
+        'MAT': { nome: 'Matemática / RLM', cor: '#e74c3c' },
+        'INF': { nome: 'Informática', cor: '#9b59b6' },
+        'ESP': { nome: 'Conhec. Específicos', cor: '#008542' },
+        'ÉTICA': { nome: 'Ética e Compliance', cor: '#f39c12' }
+    };
+
+    function atualizarInterface() {
+        el.counter.textContent = `Questão ${indice + 1} / ${perguntas.length}`;
+        el.score.textContent = `Acertos: ${acertos}`;
+        const progresso = ((indice) / perguntas.length) * 100;
+        el.progressBar.style.width = `${progresso}%`;
+    }
+
+    function mostrarPergunta() {
+      respondido = false;
+      const p = perguntas[indice];
+      atualizarInterface();
+      
+      // Configura Badge
+      const catInfo = categoriasInfo[p.cat] || { nome: 'Geral', cor: '#555' };
+      el.badge.textContent = catInfo.nome;
+      el.badge.style.backgroundColor = catInfo.cor;
+
+      el.pergunta.textContent = p.q;
+      el.opcoes.innerHTML = "";
+      el.mensagem.textContent = "";
+      el.mensagem.className = "mensagem";
+
+      p.op.forEach((opcao, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opcao";
+        btn.innerHTML = `<strong>${['A','B','C','D','E'][i]})</strong> ${opcao}`;
+        btn.onclick = () => verificar(i, btn, p.correta);
+        el.opcoes.appendChild(btn);
+      });
+    }
+
+    function verificar(i, btnClicado, corretaIndex) {
+      if (respondido) return;
+      respondido = true;
+
+      const botoes = el.opcoes.getElementsByClassName("opcao");
+      
+      if (i === corretaIndex) {
+        acertos++;
+        el.mensagem.innerHTML = "✅ <strong>Resposta Correta!</strong>";
+        el.mensagem.classList.add("correct-msg");
+        btnClicado.style.borderColor = "var(--petro-green)";
+        btnClicado.style.backgroundColor = "rgba(0, 133, 66, 0.3)";
+      } else {
+        el.mensagem.innerHTML = `❌ <strong>Incorreto!</strong> A correta é a letra <strong>${['A','B','C','D','E'][corretaIndex]}</strong>.`;
+        el.mensagem.classList.add("incorrect-msg");
+        btnClicado.style.borderColor = "#ff5555";
+        btnClicado.style.backgroundColor = "rgba(255, 85, 85, 0.3)";
+        // Mostra qual era a certa
+        botoes[corretaIndex].style.borderColor = "var(--petro-green)";
+        botoes[corretaIndex].style.backgroundColor = "rgba(0, 133, 66, 0.3)";
+      }
+
+      el.score.textContent = `Acertos: ${acertos}`;
+      indice++;
+
+      // Tempo de leitura do feedback antes da próxima (2.5s)
+      setTimeout(() => {
+        if (indice < perguntas.length) {
+          mostrarPergunta();
+        } else {
+          finalizarJogo();
+        }
+      }, 2500);
+    }
+
+    function finalizarJogo() {
+        el.progressBar.style.width = "100%";
+        el.counter.textContent = "Simulado Finalizado";
+        el.pergunta.textContent = "Resultado Final";
+        el.badge.style.display = 'none';
+        
+        const perc = (acertos / perguntas.length) * 100;
+        let msg = "", cor = "";
+
+        if (perc >= 80) {
+            msg = "Excelente desempenho! Você está muito bem preparado(a).";
+            cor = "var(--petro-green)";
+        } else if (perc >= 60) {
+            msg = "Bom resultado! Continue revisando os pontos fracos.";
+            cor = "var(--petro-yellow)";
+        } else {
+             msg = "Não desanime! Use este resultado para focar nos estudos.";
+             cor = "#ff5555";
+        }
+
+        el.opcoes.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+                <div style="font-size: 60px; margin-bottom: 20px;">📊</div>
+                <h2 style="color: ${cor}; font-size: 48px; margin: 0;">${perc.toFixed(0)}%</h2>
+                <p style="font-size: 24px; margin: 10px 0;">${acertos} de ${perguntas.length} acertos</p>
+                <hr style="border-color: #333; margin: 20px 0;">
+                <p style="color: #ccc; font-size: 18px;">${msg}</p>
+                <button onclick="reiniciarJogo()" class="action-btn btn-primary">Reiniciar Simulado</button>
+            </div>
+        `;
+        el.mensagem.textContent = "";
+        el.mensagem.className = "mensagem";
+    }
+
+    function reiniciarJogo() {
+        indice = 0;
+        acertos = 0;
+        perguntas = embaralhar([...bancoDePerguntas]);
+        el.badge.style.display = 'inline-block';
+        mostrarPergunta();
+    }
+
+    // Iniciar
+    mostrarPergunta();
+  </script>
+</body>
+</html>
